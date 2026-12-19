@@ -15,6 +15,9 @@ builder.Services.AddSingleton<PresentationPdfService>();
 
 var app = builder.Build();
 
+// Initialize iText License (pdfCalligraph) + Local Reporting (Offline) before any PDF generation
+app.Services.GetRequiredService<LicenseService>();
+
 // Optional CLI mode: dotnet run -- --generate-presentation
 if (args.Contains("--generate-presentation"))
 {
@@ -23,12 +26,11 @@ if (args.Contains("--generate-presentation"))
     var outPath = System.IO.Path.Combine(outDir, "ITextLearningStudio_V9.8.2_Presentation.pdf");
     var bytes = app.Services.GetRequiredService<PresentationPdfService>().GeneratePresentationPdf();
     File.WriteAllBytes(outPath, bytes);
-    Console.WriteLine($"Generated iText 9.8.2 presentation PDF: {outPath} ({bytes.Length:N0} bytes)");
+    Console.WriteLine($"Generated iText 9.8.2 + pdfCalligraph presentation PDF: {outPath} ({bytes.Length:N0} bytes)");
     return;
 }
 
-// Initialize iText License + Local Reporting (Offline) & demo.p12 on startup
-app.Services.GetRequiredService<LicenseService>();
+// Initialize demo.p12 on startup
 app.Services.GetRequiredService<CertGeneratorService>().EnsureDemoCertificate();
 
 app.UseDefaultFiles();
