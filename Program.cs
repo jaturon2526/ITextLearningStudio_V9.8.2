@@ -11,8 +11,21 @@ builder.Services.AddSingleton<CertGeneratorService>();
 builder.Services.AddSingleton<RichTextPdfService>();
 builder.Services.AddSingleton<RoslynRunnerService>();
 builder.Services.AddSingleton<CurriculumRepository>();
+builder.Services.AddSingleton<PresentationPdfService>();
 
 var app = builder.Build();
+
+// Optional CLI mode: dotnet run -- --generate-presentation
+if (args.Contains("--generate-presentation"))
+{
+    var outDir = System.IO.Path.Combine(app.Environment.ContentRootPath, "Presentation");
+    Directory.CreateDirectory(outDir);
+    var outPath = System.IO.Path.Combine(outDir, "ITextLearningStudio_V9.8.2_Presentation.pdf");
+    var bytes = app.Services.GetRequiredService<PresentationPdfService>().GeneratePresentationPdf();
+    File.WriteAllBytes(outPath, bytes);
+    Console.WriteLine($"Generated iText 9.8.2 presentation PDF: {outPath} ({bytes.Length:N0} bytes)");
+    return;
+}
 
 // Initialize iText License + Local Reporting (Offline) & demo.p12 on startup
 app.Services.GetRequiredService<LicenseService>();
@@ -133,5 +146,9 @@ app.MapPost("/api/pdf/decrypt", (DecryptRequest request) =>
         });
     }
 });
+
+// 7. Generate 16:9 Presentation PDF natively with iText Core 9.8.2
+app.MapGet("/api/pdf/presentation", (PresentationPdfService pres) =>
+    Results.File(pres.GeneratePresentationPdf(), "application/pdf", "ITextLearningStudio_V9.8.2_Presentation.pdf"));
 
 app.Run();
