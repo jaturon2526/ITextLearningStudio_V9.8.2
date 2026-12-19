@@ -3912,6 +3912,726 @@ public class CurriculumRepository
                 """,
             DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"PDF/A-3b Archival Standard","bold":true,"color":"#1e3a8a"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อสร้างไฟล์มาตรฐาน PDF/A-3b พร้อม ICC Profile และแนบ XML"}]}]""",
             Tip: "ใน PDF/A ห้ามเข้ารหัสด้วย Password (Encrypt) และห้ามใช้ฟอนต์มาตรฐานที่ไม่ได้ฝังตัว (เช่น Helvetica เปล่าๆ) — PdfADocument จะแจ้งเตือนทันทีหากโค้ดผิดกฎ PDF/A!"
+        ),
+
+        // ==================== MODULE 8: iText Core 9.x NEW FEATURES (9.0 - 9.8.2) ====================
+        new LessonItem(
+            Id: "flex-layout",
+            Order: 51,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "30. Flexbox Layout (FlexContainerRenderer — ใหม่ใน 9.4+)",
+            ThaiSubtitle: "จัดวางการ์ด KPI และป้าย Badge แบบ CSS Flexbox (Row, Wrap, SpaceBetween, Gap)",
+            Summary: "ใช้ FlexContainerRenderer ของ iText 9 บน Div เพื่อจัดวางกล่องข้อมูลแบบ CSS Flexbox โดยไม่ต้องใช้ตาราง Table ลวงตา พร้อมกำหนด FlexDirection, JustifyContent, FlexWrap และ Column/Row Gap",
+            ExplanationHtml: """
+                <p>ใน <strong>iText Core 9.4+</strong> สามารถเปลี่ยน <code>Div</code> ให้ทำงานแบบ <strong>CSS Flexbox</strong> ได้ด้วย <code>div.SetNextRenderer(new FlexContainerRenderer(div))</code>:</p>
+                <ul>
+                    <li><code>Property.FLEX_DIRECTION</code> → <code>FlexDirectionPropertyValue.ROW</code> / <code>COLUMN</code></li>
+                    <li><code>Property.JUSTIFY_CONTENT</code> → <code>JustifyContent.SPACE_BETWEEN</code> / <code>CENTER</code> / <code>SPACE_EVENLY</code></li>
+                    <li><code>Property.FLEX_WRAP</code> → <code>FlexWrapPropertyValue.WRAP</code> (ตัดขึ้นบรรทัดใหม่อัตโนมัติเมื่อเต็มความกว้าง)</li>
+                    <li><code>Property.COLUMN_GAP</code> / <code>Property.ROW_GAP</code> → เว้นช่องว่างระหว่างการ์ดเป็นค่า <code>float</code> (เช่น <code>12f</code>)</li>
+                </ul>
+                """,
+            KeyApis: "FlexContainerRenderer, FlexDirectionPropertyValue, JustifyContent, FlexWrapPropertyValue, Property.COLUMN_GAP, Property.ROW_GAP",
+            SampleCode: """
+                // บทเรียนที่ 30: Flexbox Layout ด้วย FlexContainerRenderer (ใหม่ใน iText Core 9.4+)
+                var ms = new MemoryStream();
+                using (var writer = new PdfWriter(ms))
+                using (var pdf = new PdfDocument(writer))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    var regular = CreateThaiFont();
+                    var bold = CreateThaiBoldFont();
+                    doc.SetFont(regular).SetFontSize(12.5f);
+
+                    doc.Add(new Paragraph("บทเรียนที่ 30: CSS Flexbox Layout (FlexContainerRenderer)")
+                        .SetFont(bold).SetFontSize(18).SetFontColor(new DeviceRgb(30, 64, 175)).SetMarginBottom(6));
+                    doc.Add(new Paragraph("จัดวางการ์ด KPI 3 ใบแนวนอนด้วย SPACE_BETWEEN และป้าย Tag แบบ WRAP อัตโนมัติ โดยไม่ต้องสร้าง Table:")
+                        .SetFontColor(ColorConstants.DARK_GRAY).SetMarginBottom(14));
+
+                    // 1. แถวการ์ด KPI 3 ใบ (ROW + SPACE_BETWEEN + COLUMN_GAP)
+                    var kpiRow = new Div();
+                    kpiRow.SetNextRenderer(new FlexContainerRenderer(kpiRow));
+                    kpiRow.SetProperty(Property.FLEX_DIRECTION, FlexDirectionPropertyValue.ROW);
+                    kpiRow.SetProperty(Property.JUSTIFY_CONTENT, JustifyContent.SPACE_BETWEEN);
+                    kpiRow.SetProperty(Property.COLUMN_GAP, 12f);
+                    kpiRow.SetMarginBottom(18);
+
+                    var kpis = new[]
+                    {
+                        ("ยอดขายเดือนนี้", "฿1,245,000", "+18.4% จากเดือนก่อน", new DeviceRgb(37, 99, 235), new DeviceRgb(239, 246, 255)),
+                        ("เอกสารที่ออกแล้ว", "8,420 ฉบับ", "PDF 2.0 + Digital Sign", new DeviceRgb(22, 163, 74), new DeviceRgb(240, 253, 244)),
+                        ("เวลาเฉลี่ย/ไฟล์", "12 ms", "iText Core 9.8.2", new DeviceRgb(147, 51, 234), new DeviceRgb(250, 245, 255))
+                    };
+
+                    foreach (var (label, value, sub, accent, bg) in kpis)
+                    {
+                        var card = new Div()
+                            .SetWidth(UnitValue.CreatePercentValue(31))
+                            .SetPadding(12)
+                            .SetBackgroundColor(bg)
+                            .SetBorder(new SolidBorder(accent, 1.2f))
+                            .SetBorderRadius(new BorderRadius(8));
+                        card.Add(new Paragraph(label).SetFontSize(10.5f).SetFontColor(ColorConstants.DARK_GRAY).SetMargin(0));
+                        card.Add(new Paragraph(value).SetFont(bold).SetFontSize(18).SetFontColor(accent).SetMarginTop(2).SetMarginBottom(2));
+                        card.Add(new Paragraph(sub).SetFontSize(9.5f).SetFontColor(ColorConstants.GRAY).SetMargin(0));
+                        kpiRow.Add(card);
+                    }
+                    doc.Add(kpiRow);
+
+                    // 2. กลุ่มป้าย Tag แบบ FLEX_WRAP (ตัดขึ้นบรรทัดใหม่อัตโนมัติ)
+                    doc.Add(new Paragraph("ป้าย Tag แบบ FlexWrap.WRAP (ไหลขึ้นบรรทัดใหม่อัตโนมัติ):").SetFont(bold).SetMarginBottom(8));
+                    var tagWrap = new Div();
+                    tagWrap.SetNextRenderer(new FlexContainerRenderer(tagWrap));
+                    tagWrap.SetProperty(Property.FLEX_DIRECTION, FlexDirectionPropertyValue.ROW);
+                    tagWrap.SetProperty(Property.FLEX_WRAP, FlexWrapPropertyValue.WRAP);
+                    tagWrap.SetProperty(Property.COLUMN_GAP, 8f);
+                    tagWrap.SetProperty(Property.ROW_GAP, 8f);
+
+                    string[] tags = { "iText Core 9.8.2", "Flexbox Layout", "PDF/UA-2", "AES-GCM", "Post-Quantum ML-DSA", "Radial Gradient", "SVG Mask", "Interactive Footnotes", "PageResizer" };
+                    foreach (var tag in tags)
+                    {
+                        var pill = new Div()
+                            .SetPaddingTop(4).SetPaddingBottom(4).SetPaddingLeft(12).SetPaddingRight(12)
+                            .SetBackgroundColor(new DeviceRgb(30, 41, 59))
+                            .SetBorderRadius(new BorderRadius(12));
+                        pill.Add(new Paragraph(tag).SetFont(bold).SetFontSize(10.5f).SetFontColor(ColorConstants.WHITE).SetMargin(0));
+                        tagWrap.Add(pill);
+                    }
+                    doc.Add(tagWrap);
+                }
+                return ms.ToArray();
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"Flexbox Layout (iText 9.4+)","bold":true,"color":"#1e40af"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อทดสอบจัดวางการ์ดด้วย FlexContainer"}]}]""",
+            Tip: "FlexContainer ช่วยลดโค้ดการสร้างการ์ดเรียงแนวนอนและป้าย Tag ที่ตัดบรรทัดอัตโนมัติได้สะอาดกว่าการใช้ Table แบบเดิมมาก"
+        ),
+
+        new LessonItem(
+            Id: "layout-transform",
+            Order: 52,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "31. Layout Transformations (Rotate / Scale / Skew — ใหม่ใน 9.8)",
+            ThaiSubtitle: "หมุน ย่อ-ขยาย และเอียง Element ใน Layout ด้วย Transform API โดยตรง",
+            Summary: "ใช้ Transform API รุ่นใหม่ของ iText 9.8 (.Rotate(), .ScaleX(), .ScaleY(), .SkewX(), .Translate()) กำหนดลงบน Div, Paragraph หรือ Image ผ่าน Property.TRANSFORM",
+            ExplanationHtml: """
+                <p>ใน <strong>iText Core 9.8</strong> คลาส <code>Transform</code> (ใน <code>iText.Layout.Properties</code>) เพิ่ม High-level API ที่ใช้งานง่ายเหมือน CSS <code>transform</code> โดยไม่ต้องคำนวณ Affine Matrix เอง:</p>
+                <ul>
+                    <li><code>new Transform().Rotate(radians)</code> — หมุน Element (เช่น <code>(float)(-Math.PI / 18)</code> = หมุน -10°)</li>
+                    <li><code>new Transform().ScaleX(1.15f).ScaleY(1.15f)</code> — ย่อหรือขยาย Element</li>
+                    <li><code>new Transform().SkewX(0.2f)</code> — เอียงกรอบเหมือนป้ายสปีด/แบนเนอร์</li>
+                    <li>นำไปผูกกับ Element ใดก็ได้ด้วย <code>element.SetProperty(Property.TRANSFORM, transform)</code></li>
+                </ul>
+                """,
+            KeyApis: "Transform, .Rotate(), .ScaleX(), .ScaleY(), .SkewX(), .Translate(), Property.TRANSFORM",
+            SampleCode: """
+                // บทเรียนที่ 31: Layout Transformations (Rotate / Scale / Skew — ใหม่ใน iText Core 9.8)
+                var ms = new MemoryStream();
+                using (var writer = new PdfWriter(ms))
+                using (var pdf = new PdfDocument(writer))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    var regular = CreateThaiFont();
+                    var bold = CreateThaiBoldFont();
+                    doc.SetFont(regular).SetFontSize(13);
+
+                    doc.Add(new Paragraph("บทเรียนที่ 31: Higher-Level Layout Transformations (iText 9.8)")
+                        .SetFont(bold).SetFontSize(18).SetFontColor(new DeviceRgb(30, 64, 175)).SetMarginBottom(16));
+
+                    // 1. ตราประทับหมุนเอียงด้วย Transform.Rotate()
+                    var stamp = new Div()
+                        .SetWidth(230).SetPadding(10).SetMarginBottom(28)
+                        .SetBorder(new DashedBorder(new DeviceRgb(220, 38, 38), 2.5f))
+                        .SetBorderRadius(new BorderRadius(6))
+                        .SetBackgroundColor(new DeviceRgb(254, 242, 242));
+                    stamp.Add(new Paragraph("APPROVED • อนุมัติแล้ว")
+                        .SetFont(bold).SetFontSize(15).SetFontColor(new DeviceRgb(220, 38, 38)).SetTextAlignment(TextAlignment.CENTER).SetMargin(0));
+                    stamp.Add(new Paragraph("Transform.Rotate(-8 องศา)")
+                        .SetFontSize(10).SetFontColor(new DeviceRgb(153, 27, 27)).SetTextAlignment(TextAlignment.CENTER).SetMargin(0));
+                    stamp.SetProperty(Property.TRANSFORM, new Transform().Rotate((float)(-8 * Math.PI / 180)));
+                    doc.Add(stamp);
+
+                    // 2. แบนเนอร์เอียงด้วย Transform.SkewX()
+                    var banner = new Div()
+                        .SetWidth(300).SetPadding(12).SetMarginLeft(24).SetMarginBottom(28)
+                        .SetBackgroundColor(new DeviceRgb(30, 64, 175))
+                        .SetBorderRadius(new BorderRadius(4));
+                    banner.Add(new Paragraph("iText Core 9.8 — SkewX + Translate Banner!")
+                        .SetFont(bold).SetFontSize(14).SetFontColor(ColorConstants.WHITE).SetMargin(0));
+                    banner.SetProperty(Property.TRANSFORM, new Transform().SkewX(-0.22f).Translate(12, 0));
+                    doc.Add(banner);
+
+                    // 3. ขยายโลโก้ด้วย Transform.ScaleX() / ScaleY()
+                    doc.Add(new Paragraph("เปรียบเทียบโลโก้ปกติ vs ขยาย 1.35 เท่า + หมุนเล็กน้อยด้วย Transform:").SetFont(bold).SetMarginBottom(14));
+                    var row = new Div();
+                    row.SetNextRenderer(new FlexContainerRenderer(row));
+                    row.SetProperty(Property.FLEX_DIRECTION, FlexDirectionPropertyValue.ROW);
+                    row.SetProperty(Property.COLUMN_GAP, 40f);
+
+                    var imgNormal = new Image(ImageDataFactory.Create(SampleLogoPath)).ScaleToFit(120, 50);
+                    var imgTransformed = new Image(ImageDataFactory.Create(SampleLogoPath)).ScaleToFit(120, 50);
+                    imgTransformed.SetProperty(Property.TRANSFORM, new Transform().ScaleX(1.35f).ScaleY(1.35f).Rotate((float)(5 * Math.PI / 180)));
+
+                    row.Add(imgNormal);
+                    row.Add(imgTransformed);
+                    doc.Add(row);
+                }
+                return ms.ToArray();
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"Layout Transformations (iText 9.8)","bold":true,"color":"#1e40af"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อทดสอบ Rotate, Skew และ Scale ด้วย Transform API"}]}]""",
+            Tip: "Transform.Rotate() รับมุมเป็นหน่วยเรเดียน (องศา × Math.PI / 180) และสามารถเชื่อมหลายคำสั่งต่อกันได้ เช่น .ScaleX(1.2f).Rotate(...).Translate(...)"
+        ),
+
+        new LessonItem(
+            Id: "radial-gradient-svg-mask",
+            Order: 53,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "32. Radial Gradient & SVG Mask (ใหม่ใน 9.8)",
+            ThaiSubtitle: "พื้นหลังไล่สีวงกลม (RadialGradient) และแปลง SVG <radialGradient> + <mask>",
+            Summary: "สร้างพื้นหลังไล่สีวงกลมด้วย StrategyBasedRadialGradientBuilder และทดสอบความสามารถใหม่ของ itext.svg 9.8 ที่รองรับ <radialGradient>, <mask> และ stroke-linecap/linejoin",
+            ExplanationHtml: """
+                <p><strong>iText Core 9.8</strong> เพิ่มการรองรับ <strong>Radial Gradient</strong> ครบทั้งใน Kernel, Layout และ SVG พร้อม <strong>SVG <code>&lt;mask&gt;</code></strong> (แปลงเป็น PDF Soft Mask):</p>
+                <ul>
+                    <li><strong>Layout Radial Gradient:</strong> ใช้ <code>StrategyBasedRadialGradientBuilder</code> + <code>BackgroundImage.Builder()</code> ใส่เป็นพื้นหลังการ์ดหรือแบนเนอร์ได้ทันที</li>
+                    <li><strong>SVG 9.8:</strong> <code>SvgConverter.ConvertToXObject()</code> รองรับ <code>&lt;radialGradient&gt;</code>, <code>&lt;mask&gt;</code> และ <code>stroke-linecap="round"</code> / <code>stroke-linejoin="round"</code></li>
+                </ul>
+                """,
+            KeyApis: "StrategyBasedRadialGradientBuilder, GradientColorStop, BackgroundImage.Builder(), SvgConverter (<radialGradient> & <mask>)",
+            SampleCode: """
+                // บทเรียนที่ 32: Radial Gradient & SVG <mask> (ใหม่ใน iText Core 9.8)
+                var ms = new MemoryStream();
+                using (var writer = new PdfWriter(ms))
+                using (var pdf = new PdfDocument(writer))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    var regular = CreateThaiFont();
+                    var bold = CreateThaiBoldFont();
+                    doc.SetFont(regular).SetFontSize(13);
+
+                    doc.Add(new Paragraph("บทเรียนที่ 32: Radial Gradient & SVG <mask> (iText 9.8)")
+                        .SetFont(bold).SetFontSize(18).SetFontColor(new DeviceRgb(30, 64, 175)).SetMarginBottom(12));
+
+                    // 1. การ์ดพื้นหลัง Radial Gradient ด้วย StrategyBasedRadialGradientBuilder
+                    var radialBuilder = new StrategyBasedRadialGradientBuilder()
+                        .SetCenterStrategy(true, 0.25, true, false, 0.3, true);
+                    radialBuilder
+                        .AddStopColor(new GradientColorStop(new DeviceRgb(59, 130, 246).GetColorValue()))
+                        .AddStopColor(new GradientColorStop(new DeviceRgb(30, 58, 138).GetColorValue()))
+                        .AddStopColor(new GradientColorStop(new DeviceRgb(15, 23, 42).GetColorValue()));
+
+                    var heroBg = new BackgroundImage.Builder()
+                        .SetGradientBuilder(radialBuilder)
+                        .Build();
+
+                    var heroCard = new Div()
+                        .SetPadding(22).SetMarginBottom(18)
+                        .SetBackgroundImage(heroBg)
+                        .SetBorderRadius(new BorderRadius(12));
+                    heroCard.Add(new Paragraph("HERO CARD • RADIAL GRADIENT")
+                        .SetFont(bold).SetFontSize(17).SetFontColor(ColorConstants.WHITE).SetMargin(0));
+                    heroCard.Add(new Paragraph("พื้นหลังไล่สีวงกลมนี้สร้างด้วย StrategyBasedRadialGradientBuilder ใน iText Core 9.8 แท้ๆ (Vector คมชัดทุกระดับซูม)")
+                        .SetFontSize(12).SetFontColor(new DeviceRgb(219, 234, 254)).SetMarginTop(6).SetMarginBottom(0));
+                    doc.Add(heroCard);
+
+                    // 2. SVG ที่มี <radialGradient> + <mask> (Soft Mask) + stroke-linecap/linejoin
+                    doc.Add(new Paragraph("SVG 9.8: <radialGradient> + <mask> (PDF Soft Mask) + Rounded Strokes:").SetFont(bold).SetMarginBottom(8));
+                    string svg =
+                        "<svg xmlns='http://www.w3.org/2000/svg' width='440' height='150' viewBox='0 0 440 150'>" +
+                        "  <defs>" +
+                        "    <radialGradient id='orb' cx='35%' cy='35%' r='65%'>" +
+                        "      <stop offset='0%' stop-color='#fde047'/>" +
+                        "      <stop offset='55%' stop-color='#f97316'/>" +
+                        "      <stop offset='100%' stop-color='#be123c'/>" +
+                        "    </radialGradient>" +
+                        "    <mask id='crescent'>" +
+                        "      <rect width='440' height='150' fill='white'/>" +
+                        "      <circle cx='105' cy='60' r='34' fill='black'/>" +
+                        "    </mask>" +
+                        "  </defs>" +
+                        "  <rect x='4' y='4' width='432' height='142' rx='12' fill='#f8fafc' stroke='#cbd5e1' stroke-width='2'/>" +
+                        "  <circle cx='80' cy='75' r='48' fill='url(#orb)' mask='url(#crescent)'/>" +
+                        "  <polyline points='175,105 225,45 275,95 335,35 395,80' fill='none' stroke='#2563eb' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/>" +
+                        "  <circle cx='395' cy='80' r='8' fill='#16a34a'/>" +
+                        "</svg>";
+
+                    var svgXObj = SvgConverter.ConvertToXObject(new MemoryStream(Encoding.UTF8.GetBytes(svg)), pdf);
+                    doc.Add(new Image(svgXObj).ScaleToFit(440, 150));
+                }
+                return ms.ToArray();
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"Radial Gradient & SVG Mask","bold":true,"color":"#1e40af"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อดู Radial Gradient และ SVG Mask ใน iText 9.8"}]}]""",
+            Tip: "การรวม StrategyBasedRadialGradientBuilder กับ BorderRadius ทำให้สร้าง Hero Card หรือปุ่มสวยๆ แบบ Vector ได้โดยไม่ต้องใช้ไฟล์ภาพพื้นหลัง"
+        ),
+
+        new LessonItem(
+            Id: "interactive-footnotes",
+            Order: 54,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "33. Interactive Footnotes (เชิงอรรถคลิกไป-กลับ — ใหม่ใน 9.8)",
+            ThaiSubtitle: "สร้างเชิงอรรถ (Footnote & FootnoteAnchor) จัดวางท้ายหน้าอัตโนมัติพร้อมลิงก์ 2 ทาง",
+            Summary: "สร้างเชิงอรรถสำหรับเอกสารวิชาการ สัญญา และรายงานด้วย FootnoteAnchor + Footnote ที่รันเลขลำดับ วางท้ายหน้า และเชื่อมลิงก์คลิกไป-กลับอัตโนมัติใน iText 9.8",
+            ExplanationHtml: """
+                <p>ใน <strong>iText Core 9.8</strong> ระบบ <strong>Footnotes</strong> ได้รับการยกระดับให้เชื่อมลิงก์ 2 ทาง (Bi-directional Navigation) ระหว่างตัวเลขเชิงอรรถในเนื้อหากับคำอธิบายด้านล่างหน้า:</p>
+                <ul>
+                    <li>สร้างคำอธิบายเชิงอรรถด้วย <code>new Footnote(new Paragraph("...").SetFont(regular).SetFontSize(9.5f))</code></li>
+                    <li>แทรกลงในย่อหน้าด้วย <code>paragraph.Add(new FootnoteAnchor(footnote))</code></li>
+                    <li>iText จะคำนวณพื้นที่ท้ายหน้า ใส่เส้นคั่น รันเลข <code>1, 2, 3</code> และผูก Internal Link ให้คลิกกระโดดไป-กลับได้ทันที!</li>
+                </ul>
+                """,
+            KeyApis: "Footnote, FootnoteAnchor, Paragraph.Add(FootnoteAnchor), FootnotesProperties",
+            SampleCode: """
+                // บทเรียนที่ 33: Interactive Footnotes (เชิงอรรถคลิกไป-กลับได้ 2 ทาง — ใหม่ใน iText Core 9.8)
+                var ms = new MemoryStream();
+                using (var writer = new PdfWriter(ms))
+                using (var pdf = new PdfDocument(writer))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    var regular = CreateThaiFont();
+                    var bold = CreateThaiBoldFont();
+                    doc.SetFont(regular).SetFontSize(13.5f);
+
+                    doc.Add(new Paragraph("บทเรียนที่ 33: Interactive Footnotes (เชิงอรรถอัตโนมัติใน iText 9.8)")
+                        .SetFont(bold).SetFontSize(18).SetFontColor(new DeviceRgb(30, 64, 175)).SetMarginBottom(10));
+
+                    var fn1 = new Footnote(new Paragraph("PDF 2.0 (ISO 32000-2) รองรับ AES-GCM (ISO/TS 32003) และ MAC Integrity (ISO/TS 32004)").SetFont(regular).SetFontSize(9.5f));
+                    var fn2 = new Footnote(new Paragraph("PDF/UA-2 (ISO 14289-2) คือมาตรฐานเอกสารเข้าถึงได้สำหรับโปรแกรมอ่านหน้าจอ (Screen Readers)").SetFont(regular).SetFontSize(9.5f));
+                    var fn3 = new Footnote(new Paragraph("ML-DSA (FIPS 204) คือมาตรฐานลายเซ็นดิจิทัลยุค Post-Quantum ที่ประกาศโดย NIST").SetFont(regular).SetFontSize(9.5f));
+
+                    var p1 = new Paragraph()
+                        .Add(new Text("เอกสารยุคใหม่ใน iText Core 9.8.2 รองรับมาตรฐาน "))
+                        .Add(new Text("PDF 2.0").SetFont(bold))
+                        .Add(new FootnoteAnchor(fn1))
+                        .Add(new Text(" ที่เพิ่มความปลอดภัยระดับสูง รวมถึงมาตรฐานการเข้าถึงเอกสาร "))
+                        .Add(new Text("PDF/UA-2").SetFont(bold))
+                        .Add(new FootnoteAnchor(fn2))
+                        .Add(new Text(" สำหรับองค์กรภาครัฐและสถาบันการเงิน"))
+                        .SetMultipliedLeading(1.5f).SetMarginBottom(12);
+                    doc.Add(p1);
+
+                    var p2 = new Paragraph()
+                        .Add(new Text("นอกจากนี้ยังสามารถทดลองลงลายมือชื่อดิจิทัลแบบ "))
+                        .Add(new Text("Post-Quantum Cryptography (ML-DSA)").SetFont(bold))
+                        .Add(new FootnoteAnchor(fn3))
+                        .Add(new Text(" ได้ทันทีใน iText 9.8.2 — ลองคลิกที่ตัวเลขเชิงอรรถด้านบนหรือด้านล่างหน้ากระดาษเพื่อทดสอบการกระโดดไป-กลับ!"))
+                        .SetMultipliedLeading(1.5f);
+                    doc.Add(p2);
+                }
+                return ms.ToArray();
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"Interactive Footnotes (iText 9.8)","bold":true,"color":"#1e40af"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อทดสอบเชิงอรรถคลิกไป-กลับได้ด้วย FootnoteAnchor"}]}]""",
+            Tip: "อย่าลืมกำหนด .SetFont(regular) ให้ Paragraph ภายใน Footnote เสมอ เพื่อให้ข้อความเชิงอรรถภาษาไทยแสดงผลได้ครบถ้วน"
+        ),
+
+        new LessonItem(
+            Id: "page-resizer",
+            Order: 55,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "34. Smart Page Resizer (PageResizer — ใหม่ใน 9.4)",
+            ThaiSubtitle: "ย่อ-ขยายหน้า PDF ข้ามขนาดกระดาษ (A3 → A4, A4 → A5) พร้อมรักษาสัดส่วนอัตโนมัติ",
+            Summary: "ใช้ PageResizer ของ iText 9.4 เพื่อปรับขนาดหน้า PDF ที่มีอยู่แล้วไปยังขนาดเป้าหมาย (เช่น A3 → A4 หรือ A4 → A5) โดยรักษา Aspect Ratio และปรับตำแหน่งกราฟิก/Annotation อัตโนมัติ",
+            ExplanationHtml: """
+                <p>ก่อนหน้า iText 9.4 การย่อ-ขยายหน้า PDF ต้องสร้าง XObject และคำนวณ Scale Matrix เอง แต่ใน <strong>iText Core 9.4+</strong> มีคลาส <code>PageResizer</code> ทำแทนให้ใน 2 บรรทัด:</p>
+                <ul>
+                    <li><code>var resizer = new PageResizer(PageSize.A5, PageResizer.ResizeType.MAINTAIN_ASPECT_RATIO);</code></li>
+                    <li><code>resizer.Resize(pdf.GetPage(pageNum));</code></li>
+                    <li>ระบบจะปรับทั้ง MediaBox, CropBox, Content Stream, กราฟิก และ Annotation ให้พอดีกับขนาดใหม่โดยอัตโนมัติ!</li>
+                </ul>
+                """,
+            KeyApis: "PageResizer, PageResizer.ResizeType.MAINTAIN_ASPECT_RATIO, resizer.Resize(PdfPage)",
+            SampleCode: """
+                // บทเรียนที่ 34: Smart Page Resizer (ย่อ-ขยายหน้า PDF อัตโนมัติ — ใหม่ใน iText Core 9.4)
+                // ขั้นที่ 1: สร้างเอกสารต้นฉบับ 2 หน้า (หน้า 1 = A3 แนวนอน, หน้า 2 = A4 แนวตั้ง)
+                byte[] srcPdf;
+                using (var rawMs = new MemoryStream())
+                {
+                    using (var w = new PdfWriter(rawMs))
+                    using (var p = new PdfDocument(w))
+                    using (var d = new Document(p, PageSize.A3.Rotate()))
+                    {
+                        var bold = CreateThaiBoldFont();
+                        d.SetFont(CreateThaiFont()).SetFontSize(18);
+                        d.Add(new Paragraph("หน้า 1 ต้นฉบับ: ขนาด A3 แนวนอน (1191 × 842 pt)")
+                            .SetFont(bold).SetFontSize(26).SetFontColor(new DeviceRgb(30, 64, 175)));
+                        d.Add(new Paragraph("หน้านี้จะถูกย่อด้วย PageResizer ให้พอดีกับ A4 โดยรักษาสัดส่วน (MAINTAIN_ASPECT_RATIO)"));
+                        d.Add(new Div().SetPadding(18).SetMarginTop(14).SetBackgroundColor(new DeviceRgb(239, 246, 255))
+                            .SetBorder(new SolidBorder(new DeviceRgb(37, 99, 235), 2f))
+                            .Add(new Paragraph("กรอบเนื้อหา A3 ที่จะถูกสเกลลงมาอย่างคมชัดพร้อมข้อความและเส้นขอบ")));
+
+                        d.Add(new AreaBreak(PageSize.A4));
+                        d.Add(new Paragraph("หน้า 2 ต้นฉบับ: ขนาด A4 แนวตั้ง (595 × 842 pt)")
+                            .SetFont(bold).SetFontSize(20).SetFontColor(new DeviceRgb(22, 163, 74)));
+                        d.Add(new Paragraph("หน้านี้จะถูกย่อเป็น A5 แนวตั้ง (420 × 595 pt) ด้วย PageResizer!"));
+                    }
+                    srcPdf = rawMs.ToArray();
+                }
+
+                // ขั้นที่ 2: ใช้ PageResizer ปรับขนาดหน้า 1 (A3 -> A4) และหน้า 2 (A4 -> A5)
+                var outMs = new MemoryStream();
+                using (var reader = new PdfReader(new MemoryStream(srcPdf)))
+                using (var writer = new PdfWriter(outMs))
+                using (var pdf = new PdfDocument(reader, writer))
+                {
+                    var toA4 = new PageResizer(PageSize.A4, PageResizer.ResizeType.MAINTAIN_ASPECT_RATIO);
+                    toA4.Resize(pdf.GetPage(1));
+
+                    var toA5 = new PageResizer(PageSize.A5, PageResizer.ResizeType.MAINTAIN_ASPECT_RATIO);
+                    toA5.Resize(pdf.GetPage(2));
+                }
+                return outMs.ToArray();
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"Smart PageResizer (iText 9.4+)","bold":true,"color":"#1e40af"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อทดสอบย่อ-ขยายหน้า PDF ข้ามขนาดกระดาษด้วย PageResizer"}]}]""",
+            Tip: "PageResizer เหมาะมากสำหรับงานรวมไฟล์ PDF จากหลายแผนกที่มีขนาดไม่เท่ากัน (เช่น A3, Letter, A4) ให้เป็นมาตรฐาน A4 ทั้งเล่มก่อนพิมพ์หรือส่งต่อ"
+        ),
+
+        new LessonItem(
+            Id: "aes-gcm-mac",
+            Order: 56,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "35. PDF 2.0 AES-GCM & MAC Integrity (ISO/TS 32003 & 32004)",
+            ThaiSubtitle: "เข้ารหัส PDF 2.0 ยุคใหม่ด้วย AES-GCM (Authenticated Encryption) + MAC ป้องกันการปลอมแปลง",
+            Summary: "เรียนรู้การเข้ารหัสไฟล์ PDF 2.0 ด้วยมาตรฐาน ISO/TS 32003 (ENCRYPTION_AES_GCM) คู่กับ ISO/TS 32004 (MacProperties) ใน iText Core 9 และทดสอบเปิดอ่านตรวจสอบเวอร์ชัน/การเข้ารหัส",
+            ExplanationHtml: """
+                <p><strong>iText Core 9.0+</strong> เป็นหนึ่งในไลบรารีกลุ่มแรกที่รองรับมาตรฐานความปลอดภัยล่าสุดของ PDF 2.0:</p>
+                <ul>
+                    <li><strong>ISO/TS 32003 (<code>EncryptionConstants.ENCRYPTION_AES_GCM</code>):</strong> ใช้การเข้ารหัสแบบ Authenticated Encryption (AES-256-GCM) ที่ทั้งเร็วกว่าและป้องกันการดัดแปลงไซเฟอร์เท็กซ์ได้ในตัว</li>
+                    <li><strong>ISO/TS 32004 (<code>MacProperties</code>):</strong> เพิ่ม Message Authentication Code (MAC) ตรวจสอบความสมบูรณ์ของไฟล์ PDF ที่เข้ารหัสทั้งฉบับ</li>
+                    <li><strong>ข้อกำหนด:</strong> ต้องตั้ง <code>SetPdfVersion(PdfVersion.PDF_2_0)</code> บน <code>WriterProperties</code></li>
+                </ul>
+                """,
+            KeyApis: "PdfVersion.PDF_2_0, EncryptionConstants.ENCRYPTION_AES_GCM, MacProperties, SetStandardEncryption()",
+            SampleCode: """
+                // บทเรียนที่ 35: PDF 2.0 AES-GCM (ISO/TS 32003) & MAC Integrity (ISO/TS 32004) — ใหม่ใน iText 9
+                // ขั้นที่ 1: เข้ารหัสเอกสาร PDF 2.0 ด้วย AES-GCM + MAC Integrity
+                byte[] gcmEncryptedPdf;
+                using (var encMs = new MemoryStream())
+                {
+                    var writerProps = new WriterProperties()
+                        .SetPdfVersion(PdfVersion.PDF_2_0)
+                        .SetStandardEncryption(
+                            Encoding.UTF8.GetBytes("gcm2026"),
+                            Encoding.UTF8.GetBytes("owner2026"),
+                            EncryptionConstants.ALLOW_PRINTING,
+                            EncryptionConstants.ENCRYPTION_AES_GCM,
+                            new MacProperties(MacProperties.MacDigestAlgorithm.SHA_256));
+
+                    using (var writer = new PdfWriter(encMs, writerProps))
+                    using (var pdf = new PdfDocument(writer))
+                    using (var doc = new Document(pdf, PageSize.A4))
+                    {
+                        doc.SetFont(CreateThaiFont()).SetFontSize(13);
+                        doc.Add(new Paragraph("เอกสารลับเข้ารหัสด้วย PDF 2.0 AES-GCM + MAC Integrity"));
+                    }
+                    gcmEncryptedPdf = encMs.ToArray();
+                }
+
+                // ขั้นที่ 2: เปิดอ่านไฟล์ที่เข้ารหัส AES-GCM ด้วยรหัสผ่านแล้วสรุปผลให้ดูบนหน้า Preview
+                string versionRead;
+                bool isEncrypted;
+                string extractedText;
+                var readerProps = new ReaderProperties().SetPassword(Encoding.UTF8.GetBytes("owner2026"));
+                using (var reader = new PdfReader(new MemoryStream(gcmEncryptedPdf), readerProps))
+                using (var pdf = new PdfDocument(reader))
+                {
+                    versionRead = pdf.GetPdfVersion().ToString();
+                    isEncrypted = reader.IsEncrypted();
+                    extractedText = PdfTextExtractor.GetTextFromPage(pdf.GetPage(1));
+                }
+
+                var outMs = new MemoryStream();
+                using (var w = new PdfWriter(outMs))
+                using (var p = new PdfDocument(w))
+                using (var d = new Document(p, PageSize.A4))
+                {
+                    var bold = CreateThaiBoldFont();
+                    var dingbats = PdfFontFactory.CreateFont(StandardFonts.ZAPFDINGBATS);
+                    d.SetFont(CreateThaiFont()).SetFontSize(13);
+
+                    d.Add(new Paragraph("บทเรียนที่ 35: PDF 2.0 AES-GCM (ISO/TS 32003) & MAC (ISO/TS 32004)")
+                        .SetFont(bold).SetFontSize(17).SetFontColor(new DeviceRgb(30, 64, 175)).SetMarginBottom(12));
+
+                    var box = new Div().SetPadding(14).SetBackgroundColor(new DeviceRgb(240, 253, 244))
+                        .SetBorder(new SolidBorder(new DeviceRgb(22, 163, 74), 1.5f)).SetBorderRadius(new BorderRadius(8));
+                    box.Add(new Paragraph()
+                        .Add(new Text("4").SetFont(dingbats).SetFontColor(new DeviceRgb(22, 163, 74)))
+                        .Add(new Text(" เข้ารหัสและเปิดถอดรหัส AES-GCM + MAC สำเร็จ!").SetFont(bold).SetFontColor(new DeviceRgb(21, 128, 61))));
+                    box.Add(new Paragraph($"• เวอร์ชันไฟล์ PDF: {versionRead}"));
+                    box.Add(new Paragraph($"• สถานะการเข้ารหัส (IsEncrypted): {isEncrypted}"));
+                    box.Add(new Paragraph($"• ขนาดไฟล์เข้ารหัส AES-GCM: {gcmEncryptedPdf.Length:N0} bytes"));
+                    box.Add(new Paragraph($"• ข้อความที่อ่านกลับได้หลังถอดรหัส: {extractedText}"));
+                    d.Add(box);
+                }
+                return outMs.ToArray();
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"PDF 2.0 AES-GCM & MAC Integrity","bold":true,"color":"#1e40af"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อทดสอบเข้ารหัส PDF 2.0 ด้วย AES-GCM และ MacProperties"}]}]""",
+            Tip: "AES-GCM (ISO/TS 32003) ต้องใช้ร่วมกับ PDF 2.0 เท่านั้น หากผู้รับใช้โปรแกรมอ่าน PDF รุ่นเก่ามากที่ยังไม่รองรับ PDF 2.0 ให้ใช้ ENCRYPTION_AES_256 แทน"
+        ),
+
+        new LessonItem(
+            Id: "pdfua2-wcag",
+            Order: 57,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "36. PDF/UA-2 Accessibility & WCAG Contrast (ใหม่ใน 9.0–9.6)",
+            ThaiSubtitle: "สร้างเอกสารเข้าถึงได้มาตรฐาน PDF/UA-2 (PdfUADocument) + เช็กค่าสีตามเกณฑ์ WCAG",
+            Summary: "สร้างไฟล์ PDF/UA-2 (ISO 14289-2) ด้วย PdfUADocument + PdfUAConfig พร้อมกำหนด Alt Text ให้รูปภาพ และคำนวณอัตราความต่างสี (WCAG AA / AAA) ด้วย ColorContrastCalculator และ WCagChecker",
+            ExplanationHtml: """
+                <p><strong>iText Core 9</strong> ยกระดับการสร้างเอกสารเพื่อความเท่าเทียมในการเข้าถึง (Accessibility) อย่างครบวงจร:</p>
+                <ul>
+                    <li><strong>PDF/UA-2 (<code>PdfUADocument</code>):</strong> ใช้ <code>new PdfUADocument(writer, new PdfUAConfig(PdfUAConformance.PDF_UA_2, title, "th-TH"))</code> ซึ่งจะตั้ง Tagged PDF, PDF 2.0, XMP Metadata และบังคับตรวจสอบโครงสร้างให้อัตโนมัติ</li>
+                    <li><strong>Alt Text สำหรับรูปภาพ:</strong> รูปภาพทุกภาพใน PDF/UA ต้องระบุคำอธิบายด้วย <code>img.GetAccessibilityProperties().SetAlternateDescription("...")</code></li>
+                    <li><strong>WCAG Color Contrast (ใหม่ใน 9.6):</strong> ใช้ <code>ColorContrastCalculator.ContrastRatio(fg, bg)</code> และ <code>WCagChecker.IsTextWcagAACompliant(fontSize, ratio)</code> ตรวจสอบความอ่านง่ายของคู่สีก่อนสร้างเอกสาร!</li>
+                </ul>
+                """,
+            KeyApis: "PdfUADocument, PdfUAConfig, PdfUAConformance.PDF_UA_2, SetAlternateDescription(), ColorContrastCalculator, WCagChecker",
+            SampleCode: """
+                // บทเรียนที่ 36: PDF/UA-2 Accessibility & WCAG Color Contrast (ใหม่ใน iText Core 9.0–9.6)
+                var ms = new MemoryStream();
+                var writerProps = new WriterProperties().AddPdfUaXmpMetadata(PdfUAConformance.PDF_UA_2);
+                using (var writer = new PdfWriter(ms, writerProps))
+                using (var pdf = new PdfUADocument(writer, new PdfUAConfig(PdfUAConformance.PDF_UA_2, "คู่มือเอกสารเข้าถึงได้ PDF/UA-2", "th-TH")))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    var regular = CreateThaiFont();
+                    var bold = CreateThaiBoldFont();
+                    doc.SetFont(regular).SetFontSize(13);
+
+                    var h1 = new Paragraph("บทเรียนที่ 36: มาตรฐาน PDF/UA-2 & WCAG Color Contrast")
+                        .SetFont(bold).SetFontSize(18).SetFontColor(new DeviceRgb(30, 58, 138)).SetMarginBottom(8);
+                    h1.GetAccessibilityProperties().SetRole(StandardRoles.H1);
+                    doc.Add(h1);
+
+                    // รูปภาพใน PDF/UA-2 ต้องระบุ AlternateDescription เพื่อให้โปรแกรมอ่านหน้าจอ (Screen Reader) อ่านได้
+                    var logo = new Image(ImageDataFactory.Create(SampleLogoPath)).ScaleToFit(130, 48).SetMarginBottom(12);
+                    logo.GetAccessibilityProperties().SetAlternateDescription("โลโก้ iText Learning Studio");
+                    doc.Add(logo);
+
+                    doc.Add(new Paragraph("ตารางตรวจสอบคู่สีข้อความกับพื้นหลังด้วย ColorContrastCalculator และ WCagChecker (ขนาดฟอนต์ 13 pt):")
+                        .SetMarginBottom(10));
+
+                    var pairs = new[]
+                    {
+                        ("น้ำเงินเข้ม บน ขาว", new DeviceRgb(30, 58, 138), new DeviceRgb(255, 255, 255)),
+                        ("เทาเข้ม บน ฟ้าอ่อน", new DeviceRgb(30, 41, 59), new DeviceRgb(239, 246, 255)),
+                        ("เขียวอ่อน บน ขาว (ไม่ผ่าน!)", new DeviceRgb(134, 239, 172), new DeviceRgb(255, 255, 255)),
+                        ("ขาว บน น้ำเงินเข้ม", new DeviceRgb(255, 255, 255), new DeviceRgb(15, 23, 42))
+                    };
+
+                    var table = new Table(UnitValue.CreatePercentArray(new float[] { 34, 22, 22, 22 })).UseAllAvailableWidth();
+                    string[] headers = { "ตัวอย่างคู่สี", "Contrast Ratio", "WCAG AA", "WCAG AAA" };
+                    foreach (var h in headers)
+                        table.AddHeaderCell(new Cell().SetBackgroundColor(new DeviceRgb(30, 41, 59)).SetFontColor(ColorConstants.WHITE).SetFont(bold).SetPadding(6).Add(new Paragraph(h)));
+
+                    foreach (var (name, fg, bg) in pairs)
+                    {
+                        double ratio = ColorContrastCalculator.ContrastRatio(fg, bg);
+                        bool aa = WCagChecker.IsTextWcagAACompliant(13.0, ratio);
+                        bool aaa = WCagChecker.IsTextWcagAAACompliant(13.0, ratio);
+
+                        table.AddCell(new Cell().SetBackgroundColor(bg).SetPadding(6)
+                            .Add(new Paragraph(name).SetFont(bold).SetFontColor(fg)));
+                        table.AddCell(new Cell().SetPadding(6).SetTextAlignment(TextAlignment.CENTER)
+                            .Add(new Paragraph($"{ratio:F2} : 1")));
+                        table.AddCell(new Cell().SetPadding(6).SetTextAlignment(TextAlignment.CENTER)
+                            .Add(new Paragraph(aa ? "PASS" : "FAIL").SetFont(bold).SetFontColor(aa ? new DeviceRgb(22, 163, 74) : new DeviceRgb(220, 38, 38))));
+                        table.AddCell(new Cell().SetPadding(6).SetTextAlignment(TextAlignment.CENTER)
+                            .Add(new Paragraph(aaa ? "PASS" : "FAIL").SetFont(bold).SetFontColor(aaa ? new DeviceRgb(22, 163, 74) : new DeviceRgb(217, 119, 6))));
+                    }
+                    doc.Add(table);
+                }
+                return ms.ToArray();
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"PDF/UA-2 & WCAG Color Contrast","bold":true,"color":"#1e40af"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อสร้างเอกสาร PDF/UA-2 และตรวจสอบ WCAG Contrast"}]}]""",
+            Tip: "หากลืมใส่ AlternateDescription บน Image ใน PdfUADocument ตัว iText 9 จะแจ้ง PdfUAConformanceException ทันทีเพื่อป้องกันเอกสารไม่ผ่านมาตรฐาน"
+        ),
+
+        new LessonItem(
+            Id: "signature-validation-module",
+            Order: 58,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "37. Signature Validation Module (ValidatorChainBuilder — ใหม่ใน 9.0+)",
+            ThaiSubtitle: "ตรวจสอบลายเซ็นดิจิทัลด้วย ValidatorChainBuilder + SignatureValidator ออก ValidationReport",
+            Summary: "ใช้งานโมดูลตรวจสอบลายเซ็นรุ่นใหม่ของ iText 9 (ValidatorChainBuilder และ SignatureValidator) เพื่อสร้าง ValidationReport ตรวจสอบความถูกต้องของลายเซ็น, ใบรับรอง และ DocMDP อย่างเป็นระบบ",
+            ExplanationHtml: """
+                <p>ใน <strong>iText Core 9.0 – 9.8.2</strong> มีโมดูลตรวจสอบลายเซ็นเฉพาะทาง (<code>iText.Signatures.Validation</code>) ที่ทรงพลังกว่าการเช็กด้วย <code>PdfPKCS7</code> เอง:</p>
+                <ul>
+                    <li><code>new ValidatorChainBuilder().WithTrustedCertificates(trustedCerts).BuildSignatureValidator(pdf)</code></li>
+                    <li><code>ValidationReport report = validator.ValidateSignatures();</code></li>
+                    <li>อ่านผลสรุปรวมจาก <code>report.GetValidationResult()</code> (<code>VALID</code> / <code>INDETERMINATE</code> / <code>INVALID</code>), รายการ <code>GetLogs()</code>, <code>GetFailures()</code> หรือส่งออกเป็น JSON ด้วย <code>report.ToJson()</code></li>
+                </ul>
+                """,
+            KeyApis: "ValidatorChainBuilder, SignatureValidator, ValidationReport, ValidateSignatures(), report.GetValidationResult(), report.GetLogs()",
+            SampleCode: """
+                // บทเรียนที่ 37: Modern Signature Validation Module (ValidatorChainBuilder — ใหม่ใน iText 9)
+                // ขั้นที่ 1: โหลด demo.p12 และเซ็นเอกสารตัวอย่าง 1 ฉบับ
+                var store = new Pkcs12StoreBuilder().Build();
+                store.Load(new MemoryStream(GetActiveP12Bytes()), GetActiveP12Password().ToCharArray());
+                string alias = store.Aliases.Cast<string>().First(a => store.IsKeyEntry(a));
+                IPrivateKey privateKey = new PrivateKeyBC(store.GetKey(alias).Key);
+                IX509Certificate[] chain = store.GetCertificateChain(alias)
+                    .Select(c => (IX509Certificate)new X509CertificateBC(c.Certificate)).ToArray();
+
+                byte[] signedPdf;
+                using (var rawMs = new MemoryStream())
+                {
+                    using (var w = new PdfWriter(rawMs))
+                    using (var p = new PdfDocument(w))
+                    using (var d = new Document(p, PageSize.A4))
+                    {
+                        d.SetFont(CreateThaiFont()).SetFontSize(13);
+                        d.Add(new Paragraph("เอกสารสัญญาสำหรับทดสอบ iText 9 Signature Validation Module"));
+                    }
+                    var sigMs = new MemoryStream();
+                    using (var r = new PdfReader(new MemoryStream(rawMs.ToArray())))
+                    {
+                        var signer = new PdfSigner(r, sigMs, new StampingProperties().UseAppendMode());
+                        signer.SetSignerProperties(new SignerProperties()
+                            .SetFieldName("ValidatedSig1")
+                            .SetReason("ทดสอบ SignatureValidator ใน iText 9.8.2")
+                            .SetLocation("Bangkok, TH")
+                            .SetPageRect(new Rectangle(280, 60, 240, 65))
+                            .SetPageNumber(1));
+                        signer.SignDetached(new BouncyCastleDigest(),
+                            new PrivateKeySignature(privateKey, DigestAlgorithms.SHA256),
+                            chain, null, null, null, 0, PdfSigner.CryptoStandard.CMS);
+                    }
+                    signedPdf = sigMs.ToArray();
+                }
+
+                // ขั้นที่ 2: ตรวจสอบด้วย ValidatorChainBuilder & SignatureValidator ของ iText 9!
+                ValidationReport report;
+                using (var pdf = new PdfDocument(new PdfReader(new MemoryStream(signedPdf))))
+                {
+                    var validator = new ValidatorChainBuilder()
+                        .WithTrustedCertificates(chain)
+                        .BuildSignatureValidator(pdf);
+                    report = validator.ValidateSignatures();
+                }
+
+                // ขั้นที่ 3: สร้าง PDF รายงานผลการตรวจสอบจาก ValidationReport
+                var outMs = new MemoryStream();
+                using (var w = new PdfWriter(outMs))
+                using (var pdf = new PdfDocument(w))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    var bold = CreateThaiBoldFont();
+                    doc.SetFont(CreateThaiFont()).SetFontSize(12);
+
+                    doc.Add(new Paragraph("บทเรียนที่ 37: รายงานจาก iText 9 Signature Validation Module")
+                        .SetFont(bold).SetFontSize(17).SetFontColor(new DeviceRgb(30, 64, 175)).SetMarginBottom(10));
+
+                    var resultColor = report.GetValidationResult() == ValidationReport.ValidationResult.VALID
+                        ? new DeviceRgb(22, 163, 74) : new DeviceRgb(217, 119, 6);
+                    var summary = new Div().SetPadding(12).SetMarginBottom(12)
+                        .SetBackgroundColor(new DeviceRgb(248, 250, 252))
+                        .SetBorder(new SolidBorder(resultColor, 1.5f));
+                    summary.Add(new Paragraph($"ValidationResult: {report.GetValidationResult()}").SetFont(bold).SetFontSize(14).SetFontColor(resultColor));
+                    summary.Add(new Paragraph($"จำนวน Log Checks: {report.GetLogs().Count} รายการ | Failures: {report.GetFailures().Count} รายการ"));
+                    doc.Add(summary);
+
+                    doc.Add(new Paragraph("รายละเอียดการตรวจสอบ (Validation Logs):").SetFont(bold).SetMarginBottom(6));
+                    foreach (var item in report.GetLogs().Take(10))
+                    {
+                        doc.Add(new Paragraph($"• [{item.GetStatus()}] {item.GetCheckName()}: {item.GetMessage()}")
+                            .SetFontSize(10.5f).SetMarginBottom(3));
+                    }
+                }
+                return outMs.ToArray();
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"Signature Validation Module (iText 9)","bold":true,"color":"#1e40af"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อทดสอบ ValidatorChainBuilder และ ValidationReport"}]}]""",
+            Tip: "ValidatorChainBuilder รองรับการต่อกับ EU LOTL (.TrustEuropeanLotl(true)) หรือ Trust List ขององค์กรเองผ่าน .WithTrustedCertificates(...) และส่งออกรายงานเป็น JSON ได้ด้วย report.ToJson()"
+        ),
+
+        new LessonItem(
+            Id: "pqc-mldsa-sign",
+            Order: 59,
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x (9.0 – 9.8.2)",
+            Title: "38. Post-Quantum Signature (ML-DSA / FIPS 204 — ใหม่ใน 9.5+)",
+            ThaiSubtitle: "สร้างคีย์และลงนามดิจิทัลยุค Post-Quantum (ML-DSA-65) ด้วย BouncyCastle 2.7 + iText 9.8.2",
+            Summary: "ทดลองสร้างคู่คีย์และใบรับรอง Post-Quantum Cryptography (NIST ML-DSA-65 / FIPS 204) แล้วลงนามดิจิทัลลงใน PDF ด้วย PdfSigner และตรวจสอบความถูกต้องผ่าน SignatureUtil",
+            ExplanationHtml: """
+                <p><strong>iText Core 9.5+</strong> ร่วมกับ <strong>BouncyCastle.Cryptography 2.7.0</strong> รองรับการลงลายมือชื่อดิจิทัลด้วยอัลกอริทึม <strong>Post-Quantum Cryptography (PQC)</strong> มาตรฐาน NIST เพื่อป้องกันภัยคุกคามจาก Quantum Computer:</p>
+                <ul>
+                    <li><strong>สร้างคีย์ ML-DSA-65 (FIPS 204):</strong> ใช้ <code>MLDsaKeyPairGenerator</code> กับ <code>MLDsaParameters.ml_dsa_65</code></li>
+                    <li><strong>สร้างใบรับรอง X.509 ด้วย <code>Asn1SignatureFactory("ML-DSA-65", ...)</code></strong></li>
+                    <li><strong>ลงนาม PDF ด้วย <code>PdfSigner.SignDetached()</code>:</strong> ส่ง <code>new PrivateKeySignature(new PrivateKeyBC(keyPair.Private), DigestAlgorithms.SHA512)</code> แล้วตรวจสอบความสมบูรณ์ด้วย <code>pkcs7.VerifySignatureIntegrityAndAuthenticity()</code></li>
+                </ul>
+                """,
+            KeyApis: "MLDsaKeyPairGenerator, MLDsaParameters.ml_dsa_65, Asn1SignatureFactory(\"ML-DSA-65\"), PrivateKeyBC, PdfSigner.SignDetached()",
+            SampleCode: """
+                // บทเรียนที่ 38: Post-Quantum Cryptography (PQC) Digital Signature ด้วย ML-DSA-65 (ใหม่ใน iText 9.5+)
+                // ขั้นที่ 1: สร้างคู่คีย์และใบรับรอง Self-Signed แบบ Post-Quantum (NIST ML-DSA-65 / FIPS 204)
+                var random = new SecureRandom();
+                var pqcKeyGen = new MLDsaKeyPairGenerator();
+                pqcKeyGen.Init(new MLDsaKeyGenerationParameters(random, MLDsaParameters.ml_dsa_65));
+                AsymmetricCipherKeyPair keyPair = pqcKeyGen.GenerateKeyPair();
+
+                var certGen = new X509V3CertificateGenerator();
+                var subject = new X509Name("CN=Post-Quantum ML-DSA-65 Signer, O=ITextLearningStudio, C=TH");
+                certGen.SetSerialNumber(BigInteger.ProbablePrime(120, random));
+                certGen.SetIssuerDN(subject);
+                certGen.SetSubjectDN(subject);
+                certGen.SetNotBefore(DateTime.UtcNow.AddDays(-1));
+                certGen.SetNotAfter(DateTime.UtcNow.AddYears(2));
+                certGen.SetPublicKey(keyPair.Public);
+                var pqcCert = certGen.Generate(new Asn1SignatureFactory("ML-DSA-65", keyPair.Private, random));
+
+                IPrivateKey pqcPrivateKey = new PrivateKeyBC(keyPair.Private);
+                IX509Certificate[] pqcChain = new IX509Certificate[] { new X509CertificateBC(pqcCert) };
+
+                // ขั้นที่ 2: สร้างเอกสาร PDF และลงนามด้วย ML-DSA-65 (Post-Quantum Signature!)
+                byte[] unsignedPdf;
+                using (var rawMs = new MemoryStream())
+                {
+                    using (var w = new PdfWriter(rawMs))
+                    using (var p = new PdfDocument(w))
+                    using (var d = new Document(p, PageSize.A4))
+                    {
+                        var bold = CreateThaiBoldFont();
+                        d.SetFont(CreateThaiFont()).SetFontSize(13);
+                        d.Add(new Paragraph("บทเรียนที่ 38: เอกสารลงนามดิจิทัลยุค Post-Quantum (ML-DSA-65)")
+                            .SetFont(bold).SetFontSize(18).SetFontColor(new DeviceRgb(88, 28, 135)).SetMarginBottom(10));
+                        d.Add(new Paragraph("เอกสารฉบับนี้ลงลายมือชื่อดิจิทัลด้วยอัลกอริทึม NIST FIPS 204 (ML-DSA-65) บน iText Core 9.8.2 + BouncyCastle 2.7.0"));
+                        d.Add(new Paragraph($"• Public Key Algorithm: {pqcCert.SigAlgName}"));
+                        d.Add(new Paragraph($"• Subject: {pqcCert.SubjectDN}"));
+                    }
+                    unsignedPdf = rawMs.ToArray();
+                }
+
+                var signedMs = new MemoryStream();
+                using (var reader = new PdfReader(new MemoryStream(unsignedPdf)))
+                {
+                    var signer = new PdfSigner(reader, signedMs, new StampingProperties().UseAppendMode());
+                    var appearance = new SignatureFieldAppearance(SignerProperties.IGNORED_ID)
+                        .SetFont(CreateThaiFont())
+                        .SetFontSize(9f)
+                        .SetContent(
+                            $"POST-QUANTUM SIGNED (ML-DSA-65)\nผู้ลงนาม: PQC Demo Signer\nมาตรฐาน: NIST FIPS 204\nวันที่: {DateTime.Now:dd/MM/yyyy HH:mm}");
+
+                    signer.SetSignerProperties(new SignerProperties()
+                        .SetFieldName("PostQuantumSignature1")
+                        .SetReason("ทดสอบลายเซ็น Post-Quantum ML-DSA-65 (iText 9.8.2)")
+                        .SetLocation("Bangkok, Thailand")
+                        .SetPageRect(new Rectangle(240, 90, 315, 90))
+                        .SetPageNumber(1)
+                        .SetSignatureAppearance(appearance));
+
+                    signer.SignDetached(
+                        new BouncyCastleDigest(),
+                        new PrivateKeySignature(pqcPrivateKey, DigestAlgorithms.SHA512),
+                        pqcChain, null, null, null, 16384, PdfSigner.CryptoStandard.CMS);
+                }
+
+                // ขั้นที่ 3: ยืนยันว่าลายเซ็น ML-DSA-65 ที่สร้างขึ้นตรวจสอบผ่าน 100%
+                byte[] signedBytes = signedMs.ToArray();
+                using (var checkPdf = new PdfDocument(new PdfReader(new MemoryStream(signedBytes))))
+                {
+                    var util = new SignatureUtil(checkPdf);
+                    var pkcs7 = util.ReadSignatureData("PostQuantumSignature1");
+                    if (!pkcs7.VerifySignatureIntegrityAndAuthenticity())
+                        throw new Exception("ML-DSA-65 signature verification failed!");
+                }
+
+                return signedBytes;
+                """,
+            DefaultRichTextJson: """[{"type":"heading","headingLevel":2,"align":"left","runs":[{"text":"Post-Quantum Signature (ML-DSA-65)","bold":true,"color":"#581c87"}]},{"type":"paragraph","align":"left","runs":[{"text":"สลับไปที่ C# Code Editor เพื่อทดสอบสร้างคีย์และลงนามด้วย ML-DSA-65 (NIST FIPS 204)"}]}]""",
+            Tip: "ML-DSA-65 (FIPS 204) เป็นมาตรฐาน Post-Quantum Signature ระดับ Security Category 3 ของ NIST ที่มีขนาดลายเซ็น ~3.3 KB และป้องกันการเจาะด้วย Quantum Computer"
         )
     };
 
@@ -4345,6 +5065,108 @@ public class CurriculumRepository
                     doc.Add(new Image(qr.CreateFormXObject(ColorConstants.BLACK, pdf)).SetWidth(150));
                 }
                 return ms.ToArray();
+                """
+        ),
+
+        new QuizQuestion(
+            Id: "quiz-13",
+            LessonId: "flex-layout",
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x",
+            Question: "Renderer ใดใน iText Core 9.4+ ที่ใช้กำหนดให้ Div จัดวางองค์ประกอบแบบ CSS Flexbox (เช่น ROW, SPACE_BETWEEN, WRAP)?",
+            Options: new[]
+            {
+                "FlexTableRenderer",
+                "FlexContainerRenderer",
+                "GridLayoutRenderer",
+                "RowContainerRenderer"
+            },
+            CorrectOptionIndex: 1,
+            Explanation: "กำหนด div.SetNextRenderer(new FlexContainerRenderer(div)) เพื่อจัดวาง Element แบบ CSS Flexbox โดยตั้ง Property.FLEX_DIRECTION, Property.JUSTIFY_CONTENT และ Property.FLEX_WRAP",
+            ChallengeTitle: "โจทย์ปฏิบัติ 13: สร้างการ์ด 2 ใบด้วย FlexContainer + หมุนเอียงด้วย Transform",
+            ChallengePrompt: "สร้าง FlexContainer แนวนอนที่มีการ์ด 2 ใบ เว้นช่องว่าง COLUMN_GAP = 12 pt และหมุนการ์ดใบที่ 2 เอียง -5 องศาด้วย Transform.Rotate()",
+            StarterCode: """
+                // โจทย์ปฏิบัติ 13: FlexContainer + Transform.Rotate() (iText Core 9.8.2)
+                var ms = new MemoryStream();
+                using (var writer = new PdfWriter(ms))
+                using (var pdf = new PdfDocument(writer))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    doc.SetFont(CreateThaiFont()).SetFontSize(13);
+                    doc.Add(new Paragraph("ทดสอบ FlexContainer + Transform").SetFont(CreateThaiBoldFont()).SetFontSize(18));
+
+                    // TODO: สร้าง FlexContainer (ROW + COLUMN_GAP = 12) แล้วใส่การ์ด 2 ใบ โดยใบที่ 2 หมุนด้วย Transform.Rotate()
+                }
+                return ms.ToArray();
+                """
+        ),
+
+        new QuizQuestion(
+            Id: "quiz-14",
+            LessonId: "aes-gcm-mac",
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x",
+            Question: "การเข้ารหัส PDF 2.0 แบบ AES-GCM ตามมาตรฐาน ISO/TS 32003 ใน iText Core 9 ต้องใช้ค่าคงที่ใดใน EncryptionConstants?",
+            Options: new[]
+            {
+                "EncryptionConstants.ENCRYPTION_AES_256",
+                "EncryptionConstants.ENCRYPTION_AES_GCM",
+                "EncryptionConstants.ENCRYPTION_PDF2_GCM",
+                "EncryptionConstants.STANDARD_ENCRYPTION_256"
+            },
+            CorrectOptionIndex: 1,
+            Explanation: "iText Core 9 รองรับ ISO/TS 32003 ผ่าน EncryptionConstants.ENCRYPTION_AES_GCM (ต้องใช้คู่กับ PdfVersion.PDF_2_0) และเสริม MAC Integrity ด้วย MacProperties",
+            ChallengeTitle: "โจทย์ปฏิบัติ 14: ตรวจสอบคู่สี WCAG AA ด้วย ColorContrastCalculator",
+            ChallengePrompt: "ใช้ ColorContrastCalculator.ContrastRatio() และ WCagChecker.IsTextWcagAACompliant() ตรวจสอบคู่สีน้ำเงินเข้ม (30,58,138) บนพื้นขาว แล้วพิมพ์ผลลัพธ์ลง PDF",
+            StarterCode: """
+                // โจทย์ปฏิบัติ 14: ตรวจสอบ WCAG Color Contrast (iText Core 9.6+)
+                var ms = new MemoryStream();
+                using (var writer = new PdfWriter(ms))
+                using (var pdf = new PdfDocument(writer))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    doc.SetFont(CreateThaiFont()).SetFontSize(14);
+                    var fg = new DeviceRgb(30, 58, 138);
+                    var bg = new DeviceRgb(255, 255, 255);
+
+                    // TODO: คำนวณ ratio ด้วย ColorContrastCalculator.ContrastRatio(fg, bg) และเช็กด้วย WCagChecker.IsTextWcagAACompliant(14, ratio)
+                    doc.Add(new Paragraph("รอคำนวณค่า Contrast Ratio...").SetFontColor(fg));
+                }
+                return ms.ToArray();
+                """
+        ),
+
+        new QuizQuestion(
+            Id: "quiz-15",
+            LessonId: "signature-validation-module",
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x",
+            Question: "คลาสใดใน iText Core 9 ที่ใช้สร้าง SignatureValidator เพื่อตรวจสอบลายเซ็นและออก ValidationReport?",
+            Options: new[]
+            {
+                "SignatureVerifierFactory",
+                "ValidatorChainBuilder",
+                "PdfPKCS7Builder",
+                "CertValidationManager"
+            },
+            CorrectOptionIndex: 1,
+            Explanation: "ValidatorChainBuilder ใช้สร้าง SignatureValidator (ผ่าน .BuildSignatureValidator(pdf)) เพื่อเรียก .ValidateSignatures() และได้ ValidationReport ที่มีผลลัพธ์และ Log ครบถ้วน",
+            ChallengeTitle: "โจทย์ปฏิบัติ 15: ย่อหน้า PDF จาก A3 เป็น A4 ด้วย PageResizer",
+            ChallengePrompt: "สร้าง PDF หน้า A3 แล้วใช้ PageResizer(PageSize.A4, PageResizer.ResizeType.MAINTAIN_ASPECT_RATIO) ย่อให้เป็นหน้า A4",
+            StarterCode: """
+                // โจทย์ปฏิบัติ 15: ย่อหน้า PDF จาก A3 เป็น A4 ด้วย PageResizer (iText Core 9.4+)
+                byte[] a3Pdf;
+                using (var rawMs = new MemoryStream())
+                {
+                    using (var w = new PdfWriter(rawMs))
+                    using (var p = new PdfDocument(w))
+                    using (var d = new Document(p, PageSize.A3))
+                    {
+                        d.SetFont(CreateThaiFont()).SetFontSize(22);
+                        d.Add(new Paragraph("เอกสารขนาด A3 ต้นฉบับสำหรับทดสอบ PageResizer"));
+                    }
+                    a3Pdf = rawMs.ToArray();
+                }
+
+                // TODO: เปิด a3Pdf ด้วย PdfReader/PdfWriter แล้วเรียก new PageResizer(PageSize.A4, PageResizer.ResizeType.MAINTAIN_ASPECT_RATIO).Resize(pdf.GetPage(1));
+                return a3Pdf;
                 """
         )
     };
@@ -4813,6 +5635,119 @@ public class CurriculumRepository
                     doc.Add(new Image(qr.CreateFormXObject(ColorConstants.BLACK, pdf)).SetWidth(150));
                 }
                 return ms.ToArray();
+                """
+        ),
+
+        new SolutionItem(
+            Id: "sol-13",
+            LessonId: "flex-layout",
+            QuizId: "quiz-13",
+            Title: "เฉลยโจทย์ 13: FlexContainer + Transform.Rotate()",
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x",
+            Explanation: "ใช้ FlexContainer กำหนด FLEX_DIRECTION = ROW และ COLUMN_GAP = 12 pt แล้วกำหนด Property.TRANSFORM บนการ์ดใบที่ 2 เพื่อหมุนเอียง -5 องศา",
+            KeyTakeaways: "FlexContainer + Property.COLUMN_GAP + Transform.Rotate()",
+            SolutionCode: """
+                // เฉลยโจทย์ปฏิบัติ 13: FlexContainer + Transform.Rotate()
+                var ms = new MemoryStream();
+                using (var writer = new PdfWriter(ms))
+                using (var pdf = new PdfDocument(writer))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    var bold = CreateThaiBoldFont();
+                    doc.SetFont(CreateThaiFont()).SetFontSize(13);
+                    doc.Add(new Paragraph("เฉลยโจทย์ 13: FlexContainer + Transform").SetFont(bold).SetFontSize(18).SetMarginBottom(16));
+
+                    var flex = new Div();
+                    flex.SetNextRenderer(new FlexContainerRenderer(flex));
+                    flex.SetProperty(Property.FLEX_DIRECTION, FlexDirectionPropertyValue.ROW);
+                    flex.SetProperty(Property.COLUMN_GAP, 12f);
+
+                    var card1 = new Div().SetWidth(220).SetPadding(14)
+                        .SetBackgroundColor(new DeviceRgb(239, 246, 255))
+                        .SetBorder(new SolidBorder(new DeviceRgb(37, 99, 235), 1.5f))
+                        .SetBorderRadius(new BorderRadius(8));
+                    card1.Add(new Paragraph("การ์ดใบที่ 1 (ปกติ)").SetFont(bold));
+
+                    var card2 = new Div().SetWidth(220).SetPadding(14)
+                        .SetBackgroundColor(new DeviceRgb(254, 242, 242))
+                        .SetBorder(new SolidBorder(new DeviceRgb(220, 38, 38), 1.5f))
+                        .SetBorderRadius(new BorderRadius(8));
+                    card2.Add(new Paragraph("การ์ดใบที่ 2 (หมุน -5 องศา)").SetFont(bold).SetFontColor(new DeviceRgb(220, 38, 38)));
+                    card2.SetProperty(Property.TRANSFORM, new Transform().Rotate((float)(-5 * Math.PI / 180)));
+
+                    flex.Add(card1);
+                    flex.Add(card2);
+                    doc.Add(flex);
+                }
+                return ms.ToArray();
+                """
+        ),
+
+        new SolutionItem(
+            Id: "sol-14",
+            LessonId: "pdfua2-wcag",
+            QuizId: "quiz-14",
+            Title: "เฉลยโจทย์ 14: ตรวจสอบคู่สี WCAG AA ด้วย ColorContrastCalculator",
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x",
+            Explanation: "คำนวณอัตราความต่างสีด้วย ColorContrastCalculator.ContrastRatio(fg, bg) แล้วตรวจสอบเกณฑ์ AA/AAA ด้วย WCagChecker",
+            KeyTakeaways: "ColorContrastCalculator.ContrastRatio() + WCagChecker.IsTextWcagAACompliant()",
+            SolutionCode: """
+                // เฉลยโจทย์ปฏิบัติ 14: ตรวจสอบ WCAG Color Contrast
+                var ms = new MemoryStream();
+                using (var writer = new PdfWriter(ms))
+                using (var pdf = new PdfDocument(writer))
+                using (var doc = new Document(pdf, PageSize.A4))
+                {
+                    var bold = CreateThaiBoldFont();
+                    doc.SetFont(CreateThaiFont()).SetFontSize(14);
+                    var fg = new DeviceRgb(30, 58, 138);
+                    var bg = new DeviceRgb(255, 255, 255);
+
+                    double ratio = ColorContrastCalculator.ContrastRatio(fg, bg);
+                    bool passAA = WCagChecker.IsTextWcagAACompliant(14.0, ratio);
+                    bool passAAA = WCagChecker.IsTextWcagAAACompliant(14.0, ratio);
+
+                    doc.Add(new Paragraph("ผลการตรวจสอบ WCAG Color Contrast").SetFont(bold).SetFontSize(18).SetFontColor(fg).SetMarginBottom(10));
+                    doc.Add(new Paragraph($"• Contrast Ratio: {ratio:F2} : 1"));
+                    doc.Add(new Paragraph($"• เกณฑ์ WCAG AA (14 pt): {(passAA ? "ผ่าน (PASS)" : "ไม่ผ่าน (FAIL)")}").SetFont(bold));
+                    doc.Add(new Paragraph($"• เกณฑ์ WCAG AAA (14 pt): {(passAAA ? "ผ่าน (PASS)" : "ไม่ผ่าน (FAIL)")}").SetFont(bold));
+                }
+                return ms.ToArray();
+                """
+        ),
+
+        new SolutionItem(
+            Id: "sol-15",
+            LessonId: "page-resizer",
+            QuizId: "quiz-15",
+            Title: "เฉลยโจทย์ 15: ย่อหน้า PDF จาก A3 เป็น A4 ด้วย PageResizer",
+            Module: "Module 8: ฟีเจอร์ใหม่ iText Core 9.x",
+            Explanation: "เปิดไฟล์ A3 ด้วย PdfDocument(reader, writer) แล้วสร้าง PageResizer(PageSize.A4, ResizeType.MAINTAIN_ASPECT_RATIO) เรียก Resize(pdf.GetPage(1))",
+            KeyTakeaways: "new PageResizer(PageSize.A4, PageResizer.ResizeType.MAINTAIN_ASPECT_RATIO).Resize(page)",
+            SolutionCode: """
+                // เฉลยโจทย์ปฏิบัติ 15: ย่อหน้า PDF จาก A3 เป็น A4 ด้วย PageResizer
+                byte[] a3Pdf;
+                using (var rawMs = new MemoryStream())
+                {
+                    using (var w = new PdfWriter(rawMs))
+                    using (var p = new PdfDocument(w))
+                    using (var d = new Document(p, PageSize.A3))
+                    {
+                        d.SetFont(CreateThaiFont()).SetFontSize(22);
+                        d.Add(new Paragraph("เอกสารขนาด A3 ต้นฉบับ (ถูกย่อเป็น A4 ด้วย PageResizer เรียบร้อย!)").SetFont(CreateThaiBoldFont()));
+                    }
+                    a3Pdf = rawMs.ToArray();
+                }
+
+                var outMs = new MemoryStream();
+                using (var reader = new PdfReader(new MemoryStream(a3Pdf)))
+                using (var writer = new PdfWriter(outMs))
+                using (var pdf = new PdfDocument(reader, writer))
+                {
+                    var resizer = new PageResizer(PageSize.A4, PageResizer.ResizeType.MAINTAIN_ASPECT_RATIO);
+                    resizer.Resize(pdf.GetPage(1));
+                }
+                return outMs.ToArray();
                 """
         )
     };

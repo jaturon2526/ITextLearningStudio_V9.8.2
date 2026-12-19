@@ -12,6 +12,7 @@ using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Event;
 using iText.Layout;
 using iText.Pdfa;
+using iText.Pdfua;
 using iText.Signatures;
 using iText.Svg.Converter;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
@@ -84,6 +85,7 @@ public class RoslynRunnerService
             typeof(PdfAcroForm).Assembly,       // itext.forms
             typeof(SvgConverter).Assembly,      // itext.svg
             typeof(PdfADocument).Assembly,      // itext.pdfa
+            typeof(PdfUADocument).Assembly,     // itext.pdfua
             typeof(IEventHandler).Assembly,     // itext.commons
             typeof(PrivateKeyBC).Assembly,      // itext.bouncy-castle-adapter
             typeof(Pkcs12Store).Assembly,       // BouncyCastle.Cryptography
@@ -126,9 +128,12 @@ public class RoslynRunnerService
                 "iText.IO.Font.Constants",
                 "iText.IO.Image",
                 "iText.Kernel.Colors",
+                "iText.Kernel.Colors.Gradients",
+                "iText.Kernel.Contrast",
                 "iText.Kernel.Crypto",
                 "iText.Kernel.Font",
                 "iText.Kernel.Geom",
+                "iText.Kernel.Mac",
                 "iText.Kernel.Pdf",
                 "iText.Kernel.Pdf.Action",
                 "iText.Kernel.Pdf.Annot",
@@ -141,17 +146,29 @@ public class RoslynRunnerService
                 "iText.Kernel.Pdf.Filespec",
                 "iText.Kernel.Pdf.Layer",
                 "iText.Kernel.Pdf.Navigation",
+                "iText.Kernel.Pdf.Tagging",
                 "iText.Kernel.Pdf.Xobject",
                 "iText.Kernel.Utils",
                 "iText.Layout",
                 "iText.Layout.Borders",
                 "iText.Layout.Element",
                 "iText.Layout.Properties",
+                "iText.Layout.Properties.Margins",
+                "iText.Layout.Renderer",
                 "iText.Pdfa",
+                "iText.Pdfua",
                 "iText.Signatures",
+                "iText.Signatures.Validation",
+                "iText.Signatures.Validation.Report",
                 "iText.Svg.Converter",
+                "Org.BouncyCastle.Asn1.X509",
                 "Org.BouncyCastle.Crypto",
+                "Org.BouncyCastle.Crypto.Generators",
+                "Org.BouncyCastle.Crypto.Operators",
+                "Org.BouncyCastle.Crypto.Parameters",
+                "Org.BouncyCastle.Math",
                 "Org.BouncyCastle.Pkcs",
+                "Org.BouncyCastle.Security",
                 "Org.BouncyCastle.X509"
             );
     }
