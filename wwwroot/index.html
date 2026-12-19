@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iText Core 9.8.2 Learning Studio</title>
+    <!-- Google Fonts: Sarabun & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Quill Rich Text Editor -->
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="theme-dark">
+    <div class="app-shell">
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo">PDF</div>
+                <div class="brand-info">
+                    <h1>iText Learning Studio</h1>
+                    <span class="badge-version">iText Core 9.8.2 • .NET 10</span>
+                </div>
+                <button id="themeToggleBtn" class="icon-btn" title="สลับธีม Dark / Light">☀️</button>
+            </div>
+
+            <!-- 3 Main Navigation Tabs -->
+            <nav class="sidebar-tabs" role="tablist">
+                <button class="sidebar-tab active" data-tab="lessons">บทเรียนหลัก</button>
+                <button class="sidebar-tab" data-tab="quizzes">แบบทดสอบ</button>
+                <button class="sidebar-tab" data-tab="solutions">เฉลย</button>
+            </nav>
+
+            <!-- Search box for lessons -->
+            <div class="sidebar-search">
+                <input type="text" id="sidebarSearch" placeholder="ค้นหาหัวข้อ (เช่น Table, Encrypt, p12)..." />
+            </div>
+
+            <!-- Dynamic Sidebar List -->
+            <div id="sidebarList" class="sidebar-list">
+                <div class="loading-placeholder">กำลังโหลดหลักสูตร...</div>
+            </div>
+        </aside>
+
+        <!-- RIGHT MAIN AREA -->
+        <main class="main-area">
+            <!-- Top Lesson / Quiz / Solution Info Panel -->
+            <section id="contextPanel" class="context-panel">
+                <div class="context-header">
+                    <div>
+                        <span id="contextModule" class="module-pill">Module</span>
+                        <h2 id="contextTitle">กำลังโหลด...</h2>
+                        <p id="contextSubtitle" class="context-subtitle"></p>
+                    </div>
+                    <div class="context-actions">
+                        <button id="toggleContextBtn" class="btn btn-ghost btn-sm">ย่อคำอธิบาย ▲</button>
+                    </div>
+                </div>
+                <div id="contextBody" class="context-body">
+                    <!-- Dynamic explanation / quiz MCQ / solution details -->
+                </div>
+            </section>
+
+            <!-- Split Playground: Editor (Left) + Live PDF Preview (Right) -->
+            <section class="playground-split">
+                <!-- EDITOR PANE -->
+                <div class="editor-pane" id="editorPane">
+                    <div class="pane-toolbar">
+                        <div class="mode-tabs">
+                            <button class="mode-tab active" data-mode="code" id="tabModeCode">
+                                <span class="tab-dot code-dot"></span>C# Code Editor (VS Code)
+                            </button>
+                            <button class="mode-tab" data-mode="richtext" id="tabModeRichText">
+                                <span class="tab-dot rt-dot"></span>Rich Text Editor
+                            </button>
+                            <button class="mode-tab" data-mode="decrypt" id="tabModeDecrypt">
+                                <span class="tab-dot dec-dot"></span>Decrypt PDF Tool
+                            </button>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button id="syncCodeBtn" class="btn btn-secondary btn-sm hidden" title="แปลงข้อความ Rich Text เป็นโค้ด C# iText 9.8.2">
+                                แปลงเป็นโค้ด C# →
+                            </button>
+                            <button id="resetCodeBtn" class="btn btn-ghost btn-sm" title="คืนค่าโค้ดต้นฉบับของบทเรียน">รีเซ็ต</button>
+                            <button id="toggleFullscreenEditorBtn" class="btn btn-secondary btn-sm" title="ขยายเต็มหน้าจอ / คืนสู่หน้าจอเดิม (กด Esc เพื่อออก)">
+                                ⛶ ขยายเต็มจอ
+                            </button>
+                            <button id="runBtn" class="btn btn-primary">
+                                ▶ รัน / สร้างไฟล์ PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- MODE 1: MONACO C# CODE EDITOR (VS Code Syntax Highlighting) -->
+                    <div id="codeModeContainer" class="mode-container">
+                        <div id="monacoContainer" class="monaco-container"></div>
+                        <div class="code-footer-bar">
+                            <span>Syntax: <strong>C# (iText Core 9.8.2)</strong> • กด <kbd>Ctrl</kbd>+<kbd>Enter</kbd> หรือ <kbd>⌘</kbd>+<kbd>Enter</kbd> เพื่อรัน</span>
+                            <label class="inline-upload-label" title="อัปโหลดไฟล์ .p12 ของคุณเองสำหรับบทเรียน Digital Sign">
+                                📎 อัปโหลด .p12 (ถ้ามี):
+                                <input type="file" id="codeP12File" accept=".p12,.pfx" />
+                                <input type="password" id="codeP12Pass" placeholder="รหัส .p12" class="mini-input" />
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- MODE 2: RICH TEXT EDITOR (Quill.js + PDF Options) -->
+                    <div id="richTextModeContainer" class="mode-container hidden">
+                        <div class="rt-extra-bar">
+                            <button type="button" id="insertDivBtn" class="btn btn-secondary btn-xs">+ แทรกกล่อง DIV</button>
+                            <button type="button" id="insertTableBtn" class="btn btn-secondary btn-xs">+ แทรกตาราง Table</button>
+                            <span class="rt-hint">พิมพ์และจัดรูปแบบข้อความด้านล่าง จากนั้นกดปุ่ม <strong>รัน / สร้างไฟล์ PDF</strong></span>
+                        </div>
+                        <div id="quillEditor" class="quill-wrapper"></div>
+
+                        <!-- Extra Blocks Preview (Inserted DIV / Table) -->
+                        <div id="extraBlocksBar" class="extra-blocks-bar hidden"></div>
+
+                        <!-- PDF Options Drawer -->
+                        <details class="pdf-options-box" open>
+                            <summary>⚙️ ตั้งค่า PDF เพิ่มเติม (Header, Footer, Watermark, Encrypt, Digital Sign .p12)</summary>
+                            <div class="options-grid">
+                                <label>
+                                    <span>Header (หัวกระดาษ)</span>
+                                    <input type="text" id="optHeader" placeholder="เช่น บริษัท ไอเท็กซ์ จำกัด" />
+                                </label>
+                                <label>
+                                    <span>Footer (ท้ายกระดาษ)</span>
+                                    <input type="text" id="optFooter" placeholder="เช่น เอกสารประกอบการเรียน" />
+                                </label>
+                                <label>
+                                    <span>Watermark (ลายน้ำเอียง 45°)</span>
+                                    <input type="text" id="optWatermark" placeholder="เช่น CONFIDENTIAL / สำเนาถูกต้อง" />
+                                </label>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="optPageNumbers" checked />
+                                    <span>แสดงเลขหน้า (หน้า 1, 2, ...)</span>
+                                </label>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="optEncrypt" />
+                                    <span>🔒 เข้ารหัส PDF (AES-256)</span>
+                                </label>
+                                <label id="optEncryptPwdWrap" class="hidden">
+                                    <span>รหัสผ่านเปิดไฟล์ (User Password)</span>
+                                    <input type="text" id="optUserPassword" value="1234" placeholder="1234" />
+                                </label>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="optSign" />
+                                    <span>✍️ ลงนามดิจิทัลด้วย .p12 (Demo .p12 พร้อมใช้)</span>
+                                </label>
+                                <div id="optSignWrap" class="sign-options hidden">
+                                    <input type="text" id="optSignReason" value="ยืนยันความถูกต้องเอกสาร" placeholder="เหตุผลการลงนาม (Reason)" />
+                                    <input type="text" id="optSignLocation" value="Bangkok, Thailand" placeholder="สถานที่ (Location)" />
+                                    <div class="p12-upload-row">
+                                        <input type="file" id="rtP12File" accept=".p12,.pfx" />
+                                        <input type="password" id="rtP12Pass" placeholder="รหัส .p12 (ว่าง = demo.p12)" />
+                                    </div>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <!-- MODE 3: DECRYPT PDF TOOL -->
+                    <div id="decryptModeContainer" class="mode-container hidden">
+                        <div class="decrypt-card">
+                            <h3>🔓 เครื่องมือทดลองถอดรหัส PDF (Decrypt)</h3>
+                            <p>อัปโหลดไฟล์ PDF ที่ถูกเข้ารหัส (เช่น ไฟล์ที่สร้างจากบทเรียน Encrypt รหัส <code>1234</code>) แล้วกรอกรหัสผ่านเพื่อถอดรหัสด้วย <code>ReaderProperties.SetPassword()</code></p>
+                            <div class="decrypt-form">
+                                <label>
+                                    <span>เลือกไฟล์ PDF ที่เข้ารหัส:</span>
+                                    <input type="file" id="decryptPdfFile" accept=".pdf" />
+                                </label>
+                                <label>
+                                    <span>รหัสผ่าน (User หรือ Owner Password):</span>
+                                    <input type="password" id="decryptPassword" placeholder="เช่น 1234 หรือ admin9999" />
+                                </label>
+                                <button id="decryptRunBtn" class="btn btn-primary">🔓 ถอดรหัสและแสดงผล PDF</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIVE PDF PREVIEW PANE -->
+                <div class="preview-pane">
+                    <div class="pane-toolbar">
+                        <div class="preview-status">
+                            <span id="pdfStatusDot" class="status-dot idle"></span>
+                            <span id="pdfStatusText">พร้อมสร้างไฟล์ PDF</span>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button id="openPdfTabBtn" class="btn btn-ghost btn-sm" disabled>เปิดแท็บใหม่ ↗</button>
+                            <button id="downloadPdfBtn" class="btn btn-success btn-sm" disabled>⬇ ดาวน์โหลด .PDF</button>
+                        </div>
+                    </div>
+
+                    <div id="errorConsole" class="error-console hidden"></div>
+
+                    <div class="preview-body">
+                        <div id="previewEmpty" class="preview-empty">
+                            <div class="empty-icon">📄</div>
+                            <p>กดปุ่ม <strong>▶ รัน / สร้างไฟล์ PDF</strong> เพื่อดูผลลัพธ์จาก iText Core 9.8.2 ทันที</p>
+                        </div>
+                        <iframe id="pdfIframe" class="pdf-iframe hidden" title="PDF Preview"></iframe>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Quill JS -->
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+    <!-- Monaco Editor Loader (VS Code Editor Engine) -->
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
